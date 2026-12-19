@@ -1,0 +1,69 @@
+ESTUDIO DE TIEMPOS IMPACTEX - INSTALACIÓN EN WINDOWS 11
+=======================================================
+
+ARQUITECTURA
+- Un computador Windows 11 será el servidor dentro de la red LAN.
+- Node.js ejecuta la aplicación web y la API.
+- PostgreSQL guarda usuarios y estudios de forma centralizada.
+- Los demás computadores acceden desde Edge/Chrome con http://IP-DEL-SERVIDOR:3000
+- No requiere hosting ni internet para operar una vez instalado.
+
+1) INSTALAR PROGRAMAS EN EL SERVIDOR
+- Instalar Node.js LTS (versión 20 o superior).
+- Instalar PostgreSQL (versión soportada para Windows).
+- Durante la instalación de PostgreSQL, conservar el puerto 5432 y recordar la contraseña del usuario postgres.
+
+2) CREAR BASE DE DATOS Y USUARIO
+Abrir SQL Shell (psql) o pgAdmin y ejecutar como usuario postgres:
+
+  CREATE USER impactex_app WITH PASSWORD 'CAMBIAR_PASSWORD_LARGA';
+  CREATE DATABASE impactex_estudio OWNER impactex_app;
+
+Si usa pgAdmin: crear primero el login role impactex_app con permiso LOGIN y luego la base impactex_estudio con ese propietario.
+
+3) CONFIGURAR LA APLICACIÓN
+- Copiar la carpeta impactex-multiusuario a C:\Impactex\
+- Dentro de esa carpeta, copiar .env.example y renombrarlo a .env
+- Editar .env y reemplazar:
+  DATABASE_URL=postgres://impactex_app:CAMBIAR_PASSWORD@localhost:5432/impactex_estudio
+  JWT_SECRET=una_clave_aleatoria_larga_de_al_menos_32_caracteres
+  ADMIN_PASSWORD=una_contraseña_inicial_larga_y_unica
+- La cuenta inicial será admin (o el nombre que pongas en ADMIN_USERNAME).
+- No compartir el archivo .env ni dejarlo en carpetas públicas.
+
+4) INSTALAR DEPENDENCIAS E INICIAR
+Abrir PowerShell dentro de C:\Impactex\impactex-multiusuario y ejecutar:
+
+  npm install
+  npm start
+
+Al iniciar por primera vez se crean las tablas y la cuenta administradora.
+No cierres esa ventana mientras se use el sistema.
+
+5) ENTRAR DESDE EL SERVIDOR
+Abrir http://localhost:3000
+Ingresar con el usuario y contraseña iniciales definidos en .env.
+Desde “Administrar usuarios” el administrador puede crear las cuentas del personal.
+
+6) ENTRAR DESDE OTROS COMPUTADORES
+- En el servidor, abrir CMD y ejecutar ipconfig.
+- Identificar la dirección IPv4 de la tarjeta de red local (por ejemplo 192.168.1.25).
+- En Firewall de Windows Defender, crear una regla de entrada TCP para el puerto 3000, limitada al perfil Privado y a la red local.
+- En los otros equipos abrir http://192.168.1.25:3000 (usar la IP real del servidor).
+- No publicar el puerto 3000 en el router ni habilitar acceso desde internet.
+- Conviene reservar la IP del servidor en el router para que no cambie.
+
+PERMISOS
+- Usuario normal: solo recibe y administra sus propios estudios.
+- Administrador: consulta, modifica y elimina estudios de todos los usuarios.
+- La API vuelve a validar los permisos en el servidor; ocultar elementos en pantalla no es la protección.
+
+RESPALDO
+Hacer respaldos diarios de PostgreSQL. Ejemplo desde PowerShell (ajustar ruta y credenciales):
+  pg_dump -h localhost -U impactex_app -F c -d impactex_estudio -f C:\Impactex\respaldos\impactex_%DATE%.backup
+
+NOTAS IMPORTANTES
+- La app conserva los cuatro apartados: Estudio, Tiempos, Resultados y Mis estudios.
+- La versión actual no importa automáticamente los datos que estén guardados en el localStorage de cada navegador. Antes de usarla como sistema oficial, exporta los estudios antiguos a Excel/PDF desde el HTML anterior y valida los resultados contra una copia de prueba.
+- Esta entrega es una base funcional para pruebas en LAN; antes de producción se recomienda validar exportación Excel/PDF, concurrencia, copias de seguridad y recuperación ante fallos.
+- Si dos sesiones de administrador editan el mismo estudio simultáneamente, prevalece el último guardado. No hay bloqueo optimista de edición en esta primera versión.
